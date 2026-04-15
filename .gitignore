@@ -1,0 +1,36 @@
+# Environment
+.env
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Data
+data/cache/
+*.db
+
+# Models
+saved_models/*.pkl
+saved_models/*.h5
+saved_models/*.keras
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/*.log
+
+# Reports
+reports/*.png
+reports/*.csv
+reports/*.html
+
+# OS
+.DS_Store
+Thumbs.db

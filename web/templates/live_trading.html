@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Live Trading — QuantBot AI{% endblock %}
+{% block page_title %}Live Trading{% endblock %}
+
+{% block content %}
+<div style="display:flex;gap:12px;margin-bottom:24px;">
+    <button class="btn-success-glow" id="start-btn" onclick="startBot()"><i class="bi bi-play-fill"></i> Start Bot</button>
+    <button class="btn-danger-glow" id="stop-btn" onclick="stopBot()" disabled><i class="bi bi-stop-fill"></i> Stop Bot</button>
+    <select class="form-select" id="trading-mode" style="width:auto;">
+        <option value="paper">Paper Trading</option>
+        <option value="live">Live Trading</option>
+    </select>
+</div>
+
+<div class="grid-4" style="margin-bottom:24px;">
+    <div class="card stat-card"><div class="card-body"><div class="stat-content"><div><div class="stat-label">Bot Status</div><div class="stat-value" id="bot-status" style="font-size:20px;">Idle</div></div><div class="stat-icon purple"><i class="bi bi-robot"></i></div></div></div></div>
+    <div class="card stat-card"><div class="card-body"><div class="stat-content"><div><div class="stat-label">Uptime</div><div class="stat-value" id="bot-uptime" style="font-size:20px;">--</div></div><div class="stat-icon green"><i class="bi bi-clock"></i></div></div></div></div>
+    <div class="card stat-card"><div class="card-body"><div class="stat-content"><div><div class="stat-label">Open Positions</div><div class="stat-value" id="open-positions" style="font-size:20px;">0</div></div><div class="stat-icon cyan"><i class="bi bi-briefcase"></i></div></div></div></div>
+    <div class="card stat-card"><div class="card-body"><div class="stat-content"><div><div class="stat-label">Models Loaded</div><div class="stat-value" id="models-loaded" style="font-size:20px;">0</div></div><div class="stat-icon amber"><i class="bi bi-cpu"></i></div></div></div></div>
+</div>
+
+<!-- Live Signals -->
+<div class="card">
+    <div class="card-header"><h5><i class="bi bi-broadcast"></i> Live Signals</h5></div>
+    <div class="card-body" style="padding:0;">
+        <table class="table"><thead><tr><th>Time</th><th>Symbol</th><th>Signal</th><th>Confidence</th><th>Model</th></tr></thead>
+        <tbody id="signals-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px;">Start the bot to see live signals</td></tr></tbody></table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let statusInterval;
+
+function startBot() {
+    const mode = $('#trading-mode').val();
+    API.post('/start-bot', { mode }).then(data => {
+        if (data && data.success) {
+            showToast('Bot started in ' + mode + ' mode', 'success');
+            $('#start-btn').prop('disabled', true);
+            $('#stop-btn').prop('disabled', false);
+            $('#bot-status').text('Running').css('color', 'var(--accent-green)');
+            statusInterval = setInterval(pollStatus, 3000);
+        }
+    });
+}
+
+function stopBot() {
+    API.post('/stop-bot', {}).then(data => {
+        if (data && data.success) {
+            showToast('Bot stopped', 'info');
+            $('#start-btn').prop('disabled', false);
+            $('#stop-btn').prop('disabled', true);
+            $('#bot-status').text('Idle').css('color', 'var(--text-muted)');
+            clearInterval(statusInterval);
+        }
+    });
+}
+
+function pollStatus() {
+    API.get('/status').then(data => {
+        if (!data) return;
+        $('#bot-status').text(data.status);
+        $('#models-loaded').text(data.models_loaded || 0);
+        $('#bot-uptime').text(data.uptime || '--');
+    });
+
+    API.get('/signals').then(data => {
+        if (!data || !data.signals || data.signals.length === 0) return;
+        let html = '';
+        data.signals.slice(0, 10).forEach(s => {
+            const sigClass = s.signal === 1 ? 'badge-buy' : s.signal === -1 ? 'badge-sell' : 'badge-hold';
+            const sigText = s.signal === 1 ? 'BUY' : s.signal === -1 ? 'SELL' : 'HOLD';
+            html += `<tr><td>${(s.timestamp || '--').substring(0,19)}</td><td><strong>${s.symbol}</strong></td>
+                <td><span class="${sigClass}">${sigText}</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;">${((s.confidence || 0) * 100).toFixed(1)}%</td>
+                <td>${s.model_name || 'ensemble'}</td></tr>`;
+        });
+        $('#signals-tbody').html(html);
+    });
+}
+</script>
+{% endblock %}

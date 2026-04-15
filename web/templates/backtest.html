@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Backtest — QuantBot AI{% endblock %}
+{% block page_title %}Backtesting{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="margin-bottom:24px;">
+    <!-- Backtest Config -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-sliders"></i> Backtest Configuration</h5></div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Symbol</label>
+                <select class="form-select" id="bt-symbol">
+                    <option value="BTC/USDT">BTC/USDT</option>
+                    <option value="ETH/USDT">ETH/USDT</option>
+                    <option value="AAPL">AAPL</option>
+                    <option value="MSFT">MSFT</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Initial Capital ($)</label>
+                <input type="number" class="form-control" id="bt-capital" value="100000">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                    <label class="form-label">Stop Loss %</label>
+                    <input type="number" class="form-control" id="bt-sl" value="2" step="0.5">
+                </div>
+                <div>
+                    <label class="form-label">Take Profit %</label>
+                    <input type="number" class="form-control" id="bt-tp" value="5" step="0.5">
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+                <div>
+                    <label class="form-label">Commission %</label>
+                    <input type="number" class="form-control" id="bt-comm" value="0.1" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">Position Size %</label>
+                    <input type="number" class="form-control" id="bt-pos" value="10" step="1">
+                </div>
+            </div>
+            <button class="btn-glow w-100 mt-4" id="run-backtest-btn" onclick="runBacktest()">
+                <i class="bi bi-play-fill"></i> Run Backtest
+            </button>
+            <div id="bt-status" style="text-align:center;margin-top:12px;color:var(--text-muted);font-size:13px;"></div>
+        </div>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-clipboard-data"></i> Results Summary</h5></div>
+        <div class="card-body" id="bt-results">
+            <div class="metric-item"><span class="metric-label">Total Return</span><span class="metric-value" id="bt-return">--</span></div>
+            <div class="metric-item"><span class="metric-label">Sharpe Ratio</span><span class="metric-value" id="bt-sharpe">--</span></div>
+            <div class="metric-item"><span class="metric-label">Max Drawdown</span><span class="metric-value" id="bt-dd">--</span></div>
+            <div class="metric-item"><span class="metric-label">Win Rate</span><span class="metric-value" id="bt-wr">--</span></div>
+            <div class="metric-item"><span class="metric-label">Profit Factor</span><span class="metric-value" id="bt-pf">--</span></div>
+            <div class="metric-item"><span class="metric-label">Total Trades</span><span class="metric-value" id="bt-trades">--</span></div>
+            <div class="metric-item"><span class="metric-label">Avg Win</span><span class="metric-value" id="bt-avgwin">--</span></div>
+            <div class="metric-item"><span class="metric-label">Avg Loss</span><span class="metric-value" id="bt-avgloss">--</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Equity Curve -->
+<div class="card" style="margin-bottom:24px;">
+    <div class="card-header"><h5><i class="bi bi-graph-up"></i> Backtest Equity Curve</h5></div>
+    <div class="card-body" style="padding:12px;">
+        <div id="bt-equity-chart" class="chart-container" style="min-height:400px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function runBacktest() {
+    $('#bt-status').html('<div class="spinner-glow" style="margin:0 auto;"></div> Running backtest...');
+    $('#run-backtest-btn').prop('disabled', true);
+
+    API.post('/backtest', {
+        symbol: $('#bt-symbol').val(),
+        capital: parseFloat($('#bt-capital').val()),
+    }).then(data => {
+        if (data && data.success) {
+            showToast('Backtest started...', 'info');
+            // Poll for results
+            setTimeout(loadBacktestResults, 5000);
+        }
+    });
+}
+
+function loadBacktestResults() {
+    API.get('/performance').then(data => {
+        if (!data) { setTimeout(loadBacktestResults, 3000); return; }
+        $('#bt-return').text(((data.total_return || 0) * 100).toFixed(2) + '%');
+        $('#bt-sharpe').text((data.sharpe_ratio || 0).toFixed(2));
+        $('#bt-dd').text(((data.max_drawdown || 0) * 100).toFixed(2) + '%').css('color', 'var(--accent-red)');
+        $('#bt-wr').text(((data.win_rate || 0) * 100).toFixed(1) + '%');
+        $('#bt-pf').text((data.profit_factor || 0).toFixed(2));
+        $('#bt-trades').text(data.total_trades || 0);
+        $('#bt-avgwin').text('$' + (data.avg_win || 0).toFixed(2)).css('color', 'var(--accent-green)');
+        $('#bt-avgloss').text('$' + (data.avg_loss || 0).toFixed(2)).css('color', 'var(--accent-red)');
+        $('#bt-status').text('Backtest complete!');
+        $('#run-backtest-btn').prop('disabled', false);
+    });
+
+    API.get('/equity-curve').then(data => {
+        if (data && data.values && data.values.length > 0) {
+            Charts.plotEquityCurve('bt-equity-chart', data.labels, data.values);
+        }
+    });
+}
+</script>
+{% endblock %}

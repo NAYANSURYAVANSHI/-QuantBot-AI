@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Models — QuantBot AI{% endblock %}
+{% block page_title %}ML Models{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <div>
+        <h2 style="font-size:16px;font-weight:600;color:var(--text-primary);margin:0;">Trained Models</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin:4px 0 0;">Manage and retrain ML models</p>
+    </div>
+    <button class="btn-glow" onclick="retrainModels()"><i class="bi bi-arrow-repeat"></i> Retrain All</button>
+</div>
+
+<div class="grid-3" id="model-cards">
+    <!-- RF Card -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-tree"></i> Random Forest</h5></div>
+        <div class="card-body">
+            <div class="gauge-container"><div class="gauge-value" id="rf-accuracy">--</div><div class="gauge-label">Accuracy</div></div>
+            <div class="metric-item"><span class="metric-label">Precision</span><span class="metric-value" id="rf-precision">--</span></div>
+            <div class="metric-item"><span class="metric-label">Recall</span><span class="metric-value" id="rf-recall">--</span></div>
+            <div class="metric-item"><span class="metric-label">F1 Score</span><span class="metric-value" id="rf-f1">--</span></div>
+            <div class="metric-item"><span class="metric-label">Status</span><span class="metric-value" id="rf-status" style="color:var(--text-muted)">Not trained</span></div>
+        </div>
+    </div>
+    <!-- XGBoost Card -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-lightning"></i> XGBoost</h5></div>
+        <div class="card-body">
+            <div class="gauge-container"><div class="gauge-value" id="xgb-accuracy">--</div><div class="gauge-label">Accuracy</div></div>
+            <div class="metric-item"><span class="metric-label">Precision</span><span class="metric-value" id="xgb-precision">--</span></div>
+            <div class="metric-item"><span class="metric-label">Recall</span><span class="metric-value" id="xgb-recall">--</span></div>
+            <div class="metric-item"><span class="metric-label">F1 Score</span><span class="metric-value" id="xgb-f1">--</span></div>
+            <div class="metric-item"><span class="metric-label">Status</span><span class="metric-value" id="xgb-status" style="color:var(--text-muted)">Not trained</span></div>
+        </div>
+    </div>
+    <!-- LSTM Card -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-diagram-3"></i> LSTM Network</h5></div>
+        <div class="card-body">
+            <div class="gauge-container"><div class="gauge-value" id="lstm-accuracy">--</div><div class="gauge-label">Accuracy</div></div>
+            <div class="metric-item"><span class="metric-label">Architecture</span><span class="metric-value">64→32</span></div>
+            <div class="metric-item"><span class="metric-label">Sequence Len</span><span class="metric-value">60</span></div>
+            <div class="metric-item"><span class="metric-label">Epochs</span><span class="metric-value">50</span></div>
+            <div class="metric-item"><span class="metric-label">Status</span><span class="metric-value" id="lstm-status" style="color:var(--text-muted)">Not trained</span></div>
+        </div>
+    </div>
+</div>
+
+<div id="retrain-status" style="text-align:center;margin-top:20px;color:var(--text-muted);font-size:13px;"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() { loadModels(); });
+
+function loadModels() {
+    API.get('/models').then(data => {
+        if (!data || !data.models) return;
+        data.models.forEach(m => {
+            const prefix = m.name === 'RandomForest' ? 'rf' : m.name === 'XGBoost' ? 'xgb' : 'lstm';
+            const met = m.metrics || m;
+            if (met.accuracy) $(`#${prefix}-accuracy`).text((met.accuracy * 100).toFixed(1) + '%');
+            if (met.precision_val || met.precision) $(`#${prefix}-precision`).text(((met.precision_val || met.precision) * 100).toFixed(1) + '%');
+            if (met.recall) $(`#${prefix}-recall`).text((met.recall * 100).toFixed(1) + '%');
+            if (met.f1_score || met.f1) $(`#${prefix}-f1`).text(((met.f1_score || met.f1) * 100).toFixed(1) + '%');
+            $(`#${prefix}-status`).text('Trained').css('color', 'var(--accent-green)');
+        });
+    });
+}
+
+function retrainModels() {
+    $('#retrain-status').html('<div class="spinner-glow" style="margin:0 auto;"></div> Training models... this may take several minutes');
+    API.post('/model/retrain', {}).then(data => {
+        if (data && data.success) {
+            showToast('Training started', 'info');
+            setTimeout(() => { loadModels(); $('#retrain-status').text('Training complete!'); }, 30000);
+        }
+    });
+}
+</script>
+{% endblock %}

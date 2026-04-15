@@ -1,0 +1,13 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.db
+saved_models/
+data/cache/
+logs/
+reports/
+.git
+.vscode
+.idea

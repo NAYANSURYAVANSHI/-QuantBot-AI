@@ -1,0 +1,89 @@
+# ML Trading Bot Configuration
+
+trading:
+  symbols:
+    - "BTC-USD"
+    - "ETH-USD"
+    - "AAPL"
+  timeframe: "1d"
+  initial_capital: 100000
+  mode: "paper"
+
+data:
+  start_date: "2022-01-01"
+  end_date: null
+  cache_dir: "data/cache"
+  update_interval: 3600
+
+features:
+  indicators:
+    - "SMA_20"
+    - "SMA_50"
+    - "SMA_200"
+    - "EMA_12"
+    - "EMA_26"
+    - "RSI_14"
+    - "MACD"
+    - "BB_20"
+    - "ATR_14"
+    - "OBV"
+    - "VWAP"
+    - "Stochastic"
+  lookback_period: 60
+
+models:
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 5
+    random_state: 42
+
+  xgboost:
+    n_estimators: 200
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+
+  lstm:
+    sequence_length: 60
+    units: [64, 32]
+    dropout: 0.2
+    epochs: 50
+    batch_size: 32
+    learning_rate: 0.001
+
+  training:
+    test_size: 0.2
+    validation_split: 0.1
+    prediction_threshold: 0.6
+
+strategy:
+  signal_type: "classification"
+  min_confidence: 0.6
+  combine_models: true
+
+risk:
+  max_position_size: 0.1
+  max_positions: 5
+  stop_loss_pct: 0.02
+  take_profit_pct: 0.05
+  trailing_stop: true
+  trailing_stop_pct: 0.015
+  position_sizing: "fixed"
+  max_daily_loss: 0.05
+  max_drawdown: 0.15
+
+backtesting:
+  commission: 0.001
+  slippage: 0.0005
+
+logging:
+  level: "INFO"
+  file: "logs/trading_bot.log"
+  console: true
+
+broker:
+  name: "binance"
+  sandbox: true

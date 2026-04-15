@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — QuantBot AI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Portfolio Stats -->
+<div class="grid-4" style="margin-bottom:24px;">
+    <div class="card stat-card">
+        <div class="card-body">
+            <div class="stat-content">
+                <div>
+                    <div class="stat-label">Portfolio Value</div>
+                    <div class="stat-value" id="portfolio-value">$100,000</div>
+                    <div class="stat-change up" id="portfolio-change"><i class="bi bi-arrow-up"></i> 0.00%</div>
+                </div>
+                <div class="stat-icon purple"><i class="bi bi-wallet2"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="card stat-card">
+        <div class="card-body">
+            <div class="stat-content">
+                <div>
+                    <div class="stat-label">Total Return</div>
+                    <div class="stat-value" id="total-return">0.00%</div>
+                    <div class="stat-change" id="return-label">Since inception</div>
+                </div>
+                <div class="stat-icon green"><i class="bi bi-graph-up"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="card stat-card">
+        <div class="card-body">
+            <div class="stat-content">
+                <div>
+                    <div class="stat-label">Daily P&L</div>
+                    <div class="stat-value" id="daily-pnl">$0.00</div>
+                    <div class="stat-change" id="pnl-label">Today</div>
+                </div>
+                <div class="stat-icon cyan"><i class="bi bi-cash-stack"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="card stat-card">
+        <div class="card-body">
+            <div class="stat-content">
+                <div>
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="win-rate">0%</div>
+                    <div class="stat-change" id="trades-count">0 trades</div>
+                </div>
+                <div class="stat-icon amber"><i class="bi bi-trophy"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2" style="margin-bottom:24px;">
+    <div class="card" style="grid-column: span 1;">
+        <div class="card-header">
+            <h5><i class="bi bi-candlestick-chart"></i> Price Chart</h5>
+            <select class="form-select" id="symbol-select" style="width:auto;padding:6px 12px;font-size:12px;">
+                <option value="BTC-USD">BTC-USD</option>
+                <option value="ETH-USD">ETH-USD</option>
+                <option value="AAPL">AAPL</option>
+            </select>
+        </div>
+        <div class="card-body" style="padding:12px;">
+            <div id="candlestick-chart" class="chart-container"></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="bi bi-graph-up"></i> Equity Curve</h5>
+        </div>
+        <div class="card-body" style="padding:12px;">
+            <div id="equity-chart" class="chart-container"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Metrics + Confidence + Trades -->
+<div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:20px;">
+    <!-- Performance Metrics -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-bar-chart"></i> Performance</h5></div>
+        <div class="card-body">
+            <div class="metric-item">
+                <span class="metric-label">Sharpe Ratio</span>
+                <span class="metric-value" id="sharpe-ratio">0.00</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Sortino Ratio</span>
+                <span class="metric-value" id="sortino-ratio">0.00</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Max Drawdown</span>
+                <span class="metric-value" style="color:var(--accent-red)" id="max-drawdown">0.00%</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Profit Factor</span>
+                <span class="metric-value" id="profit-factor">0.00</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Total Trades</span>
+                <span class="metric-value" id="total-trades">0</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Calmar Ratio</span>
+                <span class="metric-value" id="calmar-ratio">0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confidence Meter -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-speedometer"></i> AI Confidence</h5></div>
+        <div class="card-body">
+            <div class="gauge-container">
+                <div class="gauge-value" id="confidence-value">--</div>
+                <div class="gauge-label">Model Prediction Confidence</div>
+            </div>
+            <div id="confidence-gauge" style="height:200px;"></div>
+            <div style="text-align:center;margin-top:8px;">
+                <span class="badge-hold" id="signal-badge" style="font-size:13px;padding:6px 16px;">HOLD</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Trades -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-list-ul"></i> Recent Trades</h5></div>
+        <div class="card-body" style="padding:0;">
+            <div class="table-responsive">
+                <table class="table table-hover" id="trades-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Symbol</th>
+                            <th>Side</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                            <th>P&L</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trades-tbody">
+                        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:40px;">No trades yet — train models and run backtest</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadDashboard();
+    setInterval(loadDashboard, 10000);
+
+    $('#symbol-select').on('change', function() {
+        loadCandlestickChart($(this).val());
+    });
+
+    // Initial chart load
+    loadCandlestickChart($('#symbol-select').val());
+});
+
+function loadDashboard() {
+    // Portfolio
+    API.get('/portfolio').then(data => {
+        if (!data) return;
+        $('#portfolio-value').text('$' + Number(data.value).toLocaleString('en', {minimumFractionDigits:2}));
+        const ret = (data.total_return * 100).toFixed(2);
+        $('#total-return').text(ret + '%').toggleClass('positive', ret > 0).toggleClass('negative', ret < 0);
+        const pnl = data.daily_pnl;
+        $('#daily-pnl').text((pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toLocaleString('en', {minimumFractionDigits:2}));
+        $('#daily-pnl').toggleClass('positive', pnl >= 0).toggleClass('negative', pnl < 0);
+        $('#portfolio-change').html((ret >= 0 ? '<i class="bi bi-arrow-up"></i> ' : '<i class="bi bi-arrow-down"></i> ') + Math.abs(ret) + '%');
+        $('#portfolio-change').toggleClass('up', ret >= 0).toggleClass('down', ret < 0);
+    });
+
+    // Performance
+    API.get('/performance').then(data => {
+        if (!data) return;
+        $('#sharpe-ratio').text((data.sharpe_ratio || 0).toFixed(2));
+        $('#sortino-ratio').text((data.sortino_ratio || 0).toFixed(2));
+        $('#max-drawdown').text(((data.max_drawdown || 0) * 100).toFixed(2) + '%');
+        $('#profit-factor').text((data.profit_factor || 0).toFixed(2));
+        $('#total-trades').text(data.total_trades || 0);
+        $('#calmar-ratio').text((data.calmar_ratio || 0).toFixed(2));
+        const wr = ((data.win_rate || 0) * 100).toFixed(1);
+        $('#win-rate').text(wr + '%');
+        $('#trades-count').text((data.total_trades || 0) + ' trades');
+    });
+
+    // Trades
+    API.get('/trades').then(data => {
+        if (!data || !data.trades || data.trades.length === 0) return;
+        let html = '';
+        data.trades.slice(0, 15).forEach(t => {
+            const isBuy = t.action === 'buy' || t.side === 'buy';
+            const pnl = t.pnl || 0;
+            html += `<tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${(t.date || t.entry_time || '--').substring(0,10)}</td>
+                <td><strong>${t.symbol || '--'}</strong></td>
+                <td><span class="${isBuy ? 'badge-buy' : 'badge-sell'}">${isBuy ? 'BUY' : 'SELL'}</span></td>
+                <td>${t.shares || t.quantity || '--'}</td>
+                <td style="font-family:'JetBrains Mono',monospace;">$${(t.price || t.entry_price || 0).toFixed(2)}</td>
+                <td style="font-family:'JetBrains Mono',monospace;color:${pnl >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</td>
+            </tr>`;
+        });
+        $('#trades-tbody').html(html);
+    });
+
+    // Equity Curve
+    API.get('/equity-curve').then(data => {
+        if (!data || !data.values || data.values.length === 0) return;
+        Charts.plotEquityCurve('equity-chart', data.labels, data.values);
+    });
+
+    // Confidence gauge
+    API.get('/signals').then(data => {
+        if (!data || !data.signals || data.signals.length === 0) {
+            Charts.plotConfidenceGauge('confidence-gauge', 0);
+            return;
+        }
+        const latest = data.signals[0];
+        const conf = (latest.confidence || 0) * 100;
+        $('#confidence-value').text(conf.toFixed(1) + '%');
+        Charts.plotConfidenceGauge('confidence-gauge', conf);
+        const sig = latest.signal;
+        if (sig === 1) {
+            $('#signal-badge').text('BUY').attr('class', 'badge-buy').css({fontSize:'13px',padding:'6px 16px'});
+        } else if (sig === -1) {
+            $('#signal-badge').text('SELL').attr('class', 'badge-sell').css({fontSize:'13px',padding:'6px 16px'});
+        } else {
+            $('#signal-badge').text('HOLD').attr('class', 'badge-hold').css({fontSize:'13px',padding:'6px 16px'});
+        }
+    });
+
+    $('#last-update').text(new Date().toLocaleTimeString());
+}
+
+function loadCandlestickChart(symbol) {
+    API.get('/data/' + encodeURIComponent(symbol)).then(data => {
+        if (!data || !data.candles || data.candles.length === 0) {
+            $('#candlestick-chart').html('<div style="text-align:center;padding:80px;color:var(--text-muted);">No data — run training first to fetch data</div>');
+            return;
+        }
+        Charts.plotCandlestick('candlestick-chart', data.candles, symbol);
+    });
+}
+</script>
+{% endblock %}

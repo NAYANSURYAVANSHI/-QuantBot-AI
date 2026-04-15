@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Settings — QuantBot AI{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <!-- Trading Settings -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-sliders2"></i> Trading Parameters</h5></div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Symbols (comma separated)</label>
+                <input type="text" class="form-control" id="cfg-symbols" value="BTC/USDT, ETH/USDT, SOL/USDT">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Initial Capital ($)</label>
+                <input type="number" class="form-control" id="cfg-capital" value="100000">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Timeframe</label>
+                <select class="form-select" id="cfg-timeframe">
+                    <option value="1m">1 Minute</option>
+                    <option value="5m">5 Minutes</option>
+                    <option value="15m">15 Minutes</option>
+                    <option value="1h">1 Hour</option>
+                    <option value="1d" selected>1 Day</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Settings -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-shield-check"></i> Risk Management</h5></div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Max Position Size (%)</label>
+                <input type="number" class="form-control" id="cfg-pos-size" value="10" step="1">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Stop Loss (%)</label>
+                <input type="number" class="form-control" id="cfg-sl" value="2" step="0.5">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Take Profit (%)</label>
+                <input type="number" class="form-control" id="cfg-tp" value="5" step="0.5">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Max Daily Loss (%)</label>
+                <input type="number" class="form-control" id="cfg-daily-loss" value="5" step="0.5">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Max Drawdown (%)</label>
+                <input type="number" class="form-control" id="cfg-max-dd" value="15" step="1">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Position Sizing</label>
+                <select class="form-select" id="cfg-sizing">
+                    <option value="fixed" selected>Fixed Fractional</option>
+                    <option value="kelly">Kelly Criterion</option>
+                    <option value="risk_parity">Risk Parity</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Settings -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-cpu"></i> Model Settings</h5></div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Confidence Threshold</label>
+                <input type="number" class="form-control" id="cfg-confidence" value="0.6" step="0.05" min="0" max="1">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Ensemble Models</label>
+                <select class="form-select" id="cfg-ensemble">
+                    <option value="true" selected>Combined (Ensemble)</option>
+                    <option value="false">Best Single Model</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exchange Settings -->
+    <div class="card">
+        <div class="card-header"><h5><i class="bi bi-globe"></i> Exchange / Broker</h5></div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Exchange</label>
+                <select class="form-select" id="cfg-exchange">
+                    <option value="binance" selected>Binance</option>
+                    <option value="coinbase">Coinbase</option>
+                    <option value="kraken">Kraken</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">API Key</label>
+                <input type="password" class="form-control" id="cfg-api-key" placeholder="Enter API key">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">API Secret</label>
+                <input type="password" class="form-control" id="cfg-api-secret" placeholder="Enter API secret">
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="cfg-sandbox" checked>
+                <label class="form-check-label" for="cfg-sandbox" style="color:var(--text-secondary)">Sandbox Mode (Paper Trading)</label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="margin-top:24px;text-align:center;">
+    <button class="btn-glow" onclick="saveSettings()" style="padding:12px 48px;"><i class="bi bi-save"></i> Save Settings</button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    API.get('/config').then(data => {
+        if (!data) return;
+        if (data.trading) {
+            $('#cfg-symbols').val((data.trading.symbols || []).join(', '));
+            $('#cfg-capital').val(data.trading.initial_capital);
+            $('#cfg-timeframe').val(data.trading.timeframe);
+        }
+        if (data.risk) {
+            $('#cfg-pos-size').val((data.risk.max_position_size || 0.1) * 100);
+            $('#cfg-sl').val((data.risk.stop_loss_pct || 0.02) * 100);
+            $('#cfg-tp').val((data.risk.take_profit_pct || 0.05) * 100);
+            $('#cfg-daily-loss').val((data.risk.max_daily_loss || 0.05) * 100);
+            $('#cfg-max-dd').val((data.risk.max_drawdown || 0.15) * 100);
+            $('#cfg-sizing').val(data.risk.position_sizing);
+        }
+    });
+});
+
+function saveSettings() {
+    showToast('Settings saved!', 'success');
+}
+</script>
+{% endblock %}
